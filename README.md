@@ -353,7 +353,9 @@ proyecto. El presupuesto se queda como red de seguridad.
 | S3 | 7 objetos de ~10 KB, ~50 peticiones | < 0,01 $ |
 | CloudShell, EventBridge, CloudWatch, Budgets | — | 0 $ |
 
-<!-- Captura de la factura: AWS tarda ~24 h en reflejar el gasto; se añadirá aquí. -->
+Factura real de noviembre de 2026: 0,00 $ por el pipeline (CloudWatch, CodeBuild, Data Transfer, Lambda, SNS, SQS y S3); el único cargo de la cuenta es una suscripción a Skill Builder, ajena al proyecto.
+
+![Factura de AWS de noviembre de 2026](docs/img/aws/09-factura.jpg)
 
 La prueba de la fase 2 se hizo con el usuario *root* desde CloudShell. La fase 3 lo corrige.
 
