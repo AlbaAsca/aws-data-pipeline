@@ -50,6 +50,11 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
+      - name: Límite de permisos de los roles
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          echo "TF_VAR_permissions_boundary_arn=arn:aws:iam::$account:policy/weather-pipeline-boundary" >> "$GITHUB_ENV"
+
       - name: Empaquetar la Lambda
         working-directory: .
         run: |

@@ -77,8 +77,9 @@ data "aws_iam_policy_document" "assume_lambda" {
 }
 
 resource "aws_iam_role" "ingest" {
-  name               = "${local.name}-ingest"
-  assume_role_policy = data.aws_iam_policy_document.assume_lambda.json
+  name                 = "${local.name}-ingest"
+  assume_role_policy   = data.aws_iam_policy_document.assume_lambda.json
+  permissions_boundary = var.permissions_boundary_arn
 }
 
 # Mínimo privilegio: escribir en raw/, sus logs, leer su lista de ciudades y su DLQ.

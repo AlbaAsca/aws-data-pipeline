@@ -17,9 +17,10 @@ data "aws_iam_policy_document" "assume_codebuild" {
 }
 
 resource "aws_iam_role" "dbt" {
-  count              = local.dbt_count
-  name               = "${local.name}-dbt"
-  assume_role_policy = data.aws_iam_policy_document.assume_codebuild.json
+  count                = local.dbt_count
+  name                 = "${local.name}-dbt"
+  assume_role_policy   = data.aws_iam_policy_document.assume_codebuild.json
+  permissions_boundary = var.permissions_boundary_arn
 }
 
 # Lee raw/, escribe solo warehouse/ y sus logs.
@@ -107,9 +108,10 @@ data "aws_iam_policy_document" "assume_events" {
 }
 
 resource "aws_iam_role" "events_dbt" {
-  count              = local.dbt_count
-  name               = "${local.name}-events-dbt"
-  assume_role_policy = data.aws_iam_policy_document.assume_events.json
+  count                = local.dbt_count
+  name                 = "${local.name}-events-dbt"
+  assume_role_policy   = data.aws_iam_policy_document.assume_events.json
+  permissions_boundary = var.permissions_boundary_arn
 }
 
 resource "aws_iam_role_policy" "events_dbt" {

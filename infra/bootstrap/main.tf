@@ -113,6 +113,42 @@ resource "aws_iam_role" "deploy" {
   max_session_duration = 3600
 }
 
+# Techo de permisos de los roles que crea el despliegue: aunque se les adjunte
+# una política más amplia, no pueden salir de esto.
+data "aws_iam_policy_document" "boundary" {
+  statement {
+    actions = ["s3:ListBucket", "s3:GetObject", "s3:PutObject"]
+    resources = [
+      "arn:aws:s3:::${local.prefix}-*-lake-${local.account}",
+      "arn:aws:s3:::${local.prefix}-*-lake-${local.account}/*",
+    ]
+  }
+  statement {
+    actions = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = [
+      "arn:aws:logs:${var.region}:${local.account}:log-group:/aws/lambda/${local.prefix}-*",
+      "arn:aws:logs:${var.region}:${local.account}:log-group:/aws/codebuild/${local.prefix}-*",
+    ]
+  }
+  statement {
+    actions   = ["ssm:GetParameter"]
+    resources = ["arn:aws:ssm:${var.region}:${local.account}:parameter/${local.prefix}/*"]
+  }
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = ["arn:aws:sqs:${var.region}:${local.account}:${local.prefix}-*"]
+  }
+  statement {
+    actions   = ["codebuild:StartBuild"]
+    resources = ["arn:aws:codebuild:${var.region}:${local.account}:project/${local.prefix}-*"]
+  }
+}
+
+resource "aws_iam_policy" "boundary" {
+  name   = "${local.prefix}-boundary"
+  policy = data.aws_iam_policy_document.boundary.json
+}
+
 # Permisos acotados a los recursos con prefijo del proyecto: no puede tocar nada más de la cuenta.
 data "aws_iam_policy_document" "deploy" {
   statement {
@@ -138,11 +174,32 @@ data "aws_iam_policy_document" "deploy" {
   statement {
     sid = "Roles"
     actions = [
-      "iam:CreateRole", "iam:DeleteRole", "iam:GetRole", "iam:UpdateRole", "iam:TagRole", "iam:UntagRole",
-      "iam:PutRolePolicy", "iam:GetRolePolicy", "iam:DeleteRolePolicy", "iam:ListRolePolicies",
-      "iam:ListAttachedRolePolicies", "iam:ListInstanceProfilesForRole", "iam:UpdateAssumeRolePolicy", "iam:PassRole",
+      "iam:DeleteRole", "iam:GetRole", "iam:UpdateRole", "iam:TagRole", "iam:UntagRole",
+      "iam:GetRolePolicy", "iam:ListRolePolicies", "iam:ListAttachedRolePolicies",
+      "iam:ListInstanceProfilesForRole", "iam:UpdateAssumeRolePolicy", "iam:PassRole",
     ]
     resources = ["arn:aws:iam::${local.account}:role/${local.prefix}-*"]
+  }
+  # Crear roles o darles permisos solo si llevan el límite de permisos.
+  statement {
+    sid       = "BoundedRoles"
+    actions   = ["iam:CreateRole", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:PutRolePermissionsBoundary"]
+    resources = ["arn:aws:iam::${local.account}:role/${local.prefix}-*"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = [aws_iam_policy.boundary.arn]
+    }
+  }
+  # El rol de despliegue no puede modificarse a sí mismo (su nombre también encaja en el prefijo).
+  statement {
+    sid    = "NoSelfChange"
+    effect = "Deny"
+    actions = [
+      "iam:DeleteRole", "iam:UpdateRole", "iam:TagRole", "iam:UntagRole", "iam:UpdateAssumeRolePolicy",
+      "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:PutRolePermissionsBoundary", "iam:PassRole",
+    ]
+    resources = ["arn:aws:iam::${local.account}:role/${local.prefix}-github-deploy"]
   }
   statement {
     sid     = "Logs"

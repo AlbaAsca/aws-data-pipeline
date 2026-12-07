@@ -70,3 +70,9 @@ variable "repo_url" {
   type        = string
   default     = "https://github.com/AlbaAsca/aws-data-pipeline.git"
 }
+
+variable "permissions_boundary_arn" {
+  description = "Límite de permisos de los roles (lo crea infra/bootstrap; obligatorio al desplegar desde CI)"
+  type        = string
+  default     = null
+}
